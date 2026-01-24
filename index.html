@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML-IDS Dashboard</title>
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚨</text></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #020617;
+            --bg-secondary: #0f172a;
+            --bg-card: #0a1122;
+            --text-primary: #e5e7eb;
+            --text-secondary: #94a3b8;
+            --accent-cyan: #38bdf8;
+            --accent-cyan-dim: rgba(56, 189, 248, 0.1);
+            --accent-cyan-glow: rgba(56, 189, 248, 0.3);
+            --border-color: #1e293b;
+            --success: #22c55e;
+            --warning: #f97316;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-primary);
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-logo {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-cyan-dim);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .sidebar-title h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sidebar-title p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-nav {
+            padding: 16px;
+            flex: 1;
+        }
+
+        .nav-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            padding: 0 16px;
+            margin-bottom: 16px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+            margin-bottom: 4px;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: var(--accent-cyan-dim);
+            color: var(--accent-cyan);
+            border-left: 2px solid var(--accent-cyan);
+        }
+
+        .nav-item span.emoji {
+            font-size: 18px;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 260px;
+            padding: 32px;
+            flex: 1;
+            max-width: 1200px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .page-header h1 span {
+            font-size: 32px;
+        }
+
+        .page-header p {
+            color: var(--text-secondary);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-glow {
+            box-shadow: 0 0 20px var(--accent-cyan-glow);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+        @media (max-width: 1024px) {
+            .grid-4 { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 16px;
+            }
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+            .mobile-toggle {
+                display: flex !important;
+            }
+        }
+
+        /* Metric Cards */
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .metric-card.primary {
+            border-color: rgba(56, 189, 248, 0.3);
+            box-shadow: 0 0 20px var(--accent-cyan-glow);
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        .metric-card.success { border-color: rgba(34, 197, 94, 0.3); }
+        .metric-card.danger { border-color: rgba(239, 68, 68, 0.3); }
+        .metric-card.warning { border-color: rgba(249, 115, 22, 0.3); }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px var(--accent-cyan-glow); }
+            50% { box-shadow: 0 0 40px rgba(56, 189, 248, 0.5); }
+        }
+
+        .metric-card .label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .metric-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .metric-card.primary .value { color: var(--accent-cyan); }
+        .metric-card.success .value { color: var(--success); }
+        .metric-card.danger .value { color: var(--danger); }
+        .metric-card.warning .value { color: var(--warning); }
+
+        /* Stat Cards with Icons */
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .stat-card.glow {
+            box-shadow: 0 0 20px var(--accent-cyan-glow);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        .stat-card .icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-card .icon.cyan { background: var(--accent-cyan-dim); }
+        .stat-card .icon.red { background: rgba(239, 68, 68, 0.1); }
+        .stat-card .icon.green { background: rgba(34, 197, 94, 0.1); }
+
+        .stat-card .info .label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .stat-card .info .value {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Tables */
+        .table-wrapper {
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .table-scroll {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .table-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .table-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            color: #000;
+        }
+
+        table th {
+            background: #f1f5f9;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            color: #374151;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+        }
+
+        table tr:hover {
+            background: #f8fafc;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge.high {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
+        .badge.medium {
+            background: rgba(249, 115, 22, 0.15);
+            color: #f97316;
+        }
+
+        .badge.low {
+            background: rgba(34, 197, 94, 0.15);
+            color: #22c55e;
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--accent-cyan);
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: var(--bg-card);
+            box-shadow: 0 0 20px var(--accent-cyan-glow);
+        }
+
+        .btn.full-width {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn.muted {
+            border-color: var(--text-secondary);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* Download Cards */
+        .download-card {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .download-card h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .download-card .size {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        /* Slider */
+        .slider-container {
+            margin: 24px 0;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .slider-header .label {
+            color: var(--text-secondary);
+        }
+
+        .slider-header .value {
+            font-size: 28px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-cyan);
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--bg-secondary);
+            -webkit-appearance: none;
+            appearance: none;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-cyan-glow);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-note {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 12px;
+        }
+
+        /* Toggles */
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-info .title {
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .toggle-info .desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .toggle {
+            position: relative;
+            width: 48px;
+            height: 24px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--bg-secondary);
+            border-radius: 24px;
+            transition: 0.3s;
+            border: 1px solid var(--border-color);
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 2px;
+            bottom: 2px;
+            background-color: var(--text-secondary);
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        .toggle input:checked + .toggle-slider {
+            background-color: var(--accent-cyan-dim);
+            border-color: var(--accent-cyan);
+        }
+
+        .toggle input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+            background-color: var(--accent-cyan);
+        }
+
+        /* Novelty List */
+        .novelty-list {
+            list-style: none;
+        }
+
+        .novelty-list li {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .novelty-list li .num {
+            color: var(--accent-cyan);
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Mobile Toggle */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 200;
+            width: 40px;
+            height: 40px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        /* Divider */
+        hr {
+            border: none;
+            border-top: 1px solid var(--border-color);
+            margin: 24px 0;
+        }
+
+        /* Section Title */
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Success message */
+        .success-msg {
+            color: var(--success);
+        }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--text-secondary);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Toggle -->
+    <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">🛡️</div>
+            <div class="sidebar-title">
+                <h1>Hybrid ML-IDS</h1>
+                <p>Intrusion Detection</p>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <p class="nav-label">🔍 Navigation</p>
+            <button class="nav-item active" onclick="showPage('overview')">
+                <span class="emoji">📈</span> Overview
+            </button>
+            <button class="nav-item" onclick="showPage('alerts')">
+                <span class="emoji">🚨</span> Alerts
+            </button>
+            <button class="nav-item" onclick="showPage('feedback')">
+                <span class="emoji">💬</span> Feedback
+            </button>
+            <button class="nav-item" onclick="showPage('settings')">
+                <span class="emoji">⚙️</span> Settings
+            </button>
+            <button class="nav-item" onclick="showPage('reports')">
+                <span class="emoji">📊</span> Reports
+            </button>
+        </nav>
+        <div class="sidebar-footer">
+            Developed by VIDHYASHALINI
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Overview Page -->
+        <section id="page-overview" class="page active">
+            <div class="page-header">
+                <h1><span>📈</span> Overview</h1>
+                <p>High-level IDS statistics like total flows, attack ratio, and baseline vs hybrid performance.</p>
+            </div>
+
+            <div class="grid grid-4">
+                <div class="stat-card glow">
+                    <div class="icon cyan">📊</div>
+                    <div class="info">
+                        <p class="label">Total Flows</p>
+                        <p class="value">166,166</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon red">🎯</div>
+                    <div class="info">
+                        <p class="label">Attack Flows</p>
+                        <p class="value">128,027</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon green">🛡️</div>
+                    <div class="info">
+                        <p class="label">Detection Rate</p>
+                        <p class="value" style="color: var(--success);">99.34%</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="icon cyan">📈</div>
+                    <div class="info">
+                        <p class="label">Hybrid Accuracy</p>
+                        <p class="value" style="color: var(--accent-cyan);">99.12%</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Project Summary Table</h2>
+                <div class="table-wrapper">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Total Flows Analyzed</td><td>166,166</td></tr>
+                                <tr><td>Attack Flows</td><td>128,027</td></tr>
+                                <tr><td>Benign Flows</td><td>38,139</td></tr>
+                                <tr><td>Attack Ratio</td><td>77.05%</td></tr>
+                                <tr><td>Baseline Accuracy</td><td>0.9847</td></tr>
+                                <tr><td>Hybrid Accuracy</td><td>0.9912</td></tr>
+                                <tr><td>False Positive Rate</td><td>0.0023</td></tr>
+                                <tr><td>Detection Rate</td><td>0.9934</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alerts Page -->
+        <section id="page-alerts" class="page">
+            <div class="page-header">
+                <h1><span>🚨</span> Alerts</h1>
+                <p>Hybrid IDS alerts with risk scores and basic statistics.</p>
+            </div>
+
+            <div class="card">
+                <h2>Hybrid Alerts (Sample)</h2>
+                <div class="table-wrapper">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Source IP</th>
+                                    <th>Dest IP</th>
+                                    <th>Protocol</th>
+                                    <th>Risk Score</th>
+                                    <th>Label</th>
+                                    <th>Top Features</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alerts-table-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <h2 class="section-title">Basic Alert Statistics</h2>
+            <div class="grid grid-4">
+                <div class="metric-card primary">
+                    <p class="label">Total Alerts</p>
+                    <p class="value">12</p>
+                </div>
+                <div class="metric-card">
+                    <p class="label">Mean Risk</p>
+                    <p class="value">0.786</p>
+                </div>
+                <div class="metric-card danger">
+                    <p class="label">Max Risk</p>
+                    <p class="value">0.978</p>
+                </div>
+                <div class="metric-card success">
+                    <p class="label">Min Risk</p>
+                    <p class="value">0.445</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feedback Page -->
+        <section id="page-feedback" class="page">
+            <div class="page-header">
+                <h1><span>💬</span> Feedback</h1>
+                <p>Feedback entries (True Attack / False Positive) from analysts.</p>
+            </div>
+
+            <div class="card">
+                <h2>Feedback Log</h2>
+                <div class="table-wrapper">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Alert ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Feedback</th>
+                                    <th>Analyst</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="feedback-table-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <h2 class="section-title">Feedback Counts</h2>
+            <div class="grid grid-3">
+                <div class="metric-card primary">
+                    <p class="label">Total Feedback</p>
+                    <p class="value">8</p>
+                </div>
+                <div class="metric-card danger">
+                    <p class="label">True Attack (T)</p>
+                    <p class="value">5</p>
+                </div>
+                <div class="metric-card success">
+                    <p class="label">False Positive (F)</p>
+                    <p class="value">3</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Page -->
+        <section id="page-settings" class="page">
+            <div class="page-header">
+                <h1><span>⚙️</span> Settings</h1>
+                <p>Configure thresholds, rule parameters, and detection toggles.</p>
+            </div>
+
+            <div class="card">
+                <h2>Hybrid Threshold</h2>
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <span class="label">Risk Threshold</span>
+                        <span class="value" id="threshold-value">0.70</span>
+                    </div>
+                    <input type="range" class="slider" id="threshold-slider" min="0" max="100" value="70" oninput="updateThreshold(this.value)">
+                    <p class="slider-note">Alerts with risk scores above this threshold will be flagged as high priority.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Detection Modes</h2>
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <p class="title">Rule-Based Detection</p>
+                        <p class="desc">Enable signature-based detection rules</p>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <p class="title">ML Detection</p>
+                        <p class="desc">Enable RandomForest classifier</p>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <div class="toggle-info">
+                        <p class="title">Auto-Retrain</p>
+                        <p class="desc">Automatically retrain model on feedback</p>
+                    </div>
+                    <label class="toggle">
+                        <input type="checkbox">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn">💾 Save Settings</button>
+                <button class="btn muted">🔄 Reset Defaults</button>
+            </div>
+        </section>
+
+        <!-- Reports Page -->
+        <section id="page-reports" class="page">
+            <div class="page-header">
+                <h1><span>📊</span> Project Reports & Downloads</h1>
+                <p>Generate and download your IDS reports here.</p>
+            </div>
+
+            <div class="card">
+                <h2>1. Generate Comprehensive Report</h2>
+                <button class="btn full-width" id="generate-btn" onclick="generateReport()">
+                    🔄 Generate Report Now
+                </button>
+            </div>
+
+            <div class="card">
+                <h2>2. Download Reports</h2>
+                <div class="grid grid-3">
+                    <div class="download-card">
+                        <h3>PDF Report</h3>
+                        <button class="btn full-width">📄 Download PDF</button>
+                        <p class="size">Size: 245.3 KB</p>
+                    </div>
+                    <div class="download-card">
+                        <h3>Excel Report</h3>
+                        <button class="btn full-width">📊 Download Excel</button>
+                        <p class="size">Size: 128.7 KB</p>
+                    </div>
+                    <div class="download-card">
+                        <h3>CSV Summary</h3>
+                        <button class="btn full-width">📋 Download CSV</button>
+                        <p class="size">Size: 2.1 KB</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>3. Report Summary</h2>
+                <div class="table-wrapper">
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Total Flows Analyzed</td><td>166,166</td></tr>
+                                <tr><td>Attack Flows</td><td>128,027</td></tr>
+                                <tr><td>Benign Flows</td><td>38,139</td></tr>
+                                <tr><td>Attack Ratio</td><td>77.05%</td></tr>
+                                <tr><td>Baseline Accuracy</td><td>0.9847</td></tr>
+                                <tr><td>Hybrid Accuracy</td><td>0.9912</td></tr>
+                                <tr><td>False Positive Rate</td><td>0.0023</td></tr>
+                                <tr><td>Detection Rate</td><td>0.9934</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-title">4. Key Metrics</h2>
+            <div class="grid grid-4">
+                <div class="metric-card primary">
+                    <p class="label">Total Alerts</p>
+                    <p class="value">12</p>
+                </div>
+                <div class="metric-card">
+                    <p class="label">Mean Risk</p>
+                    <p class="value">0.786</p>
+                </div>
+                <div class="metric-card danger">
+                    <p class="label">Max Risk</p>
+                    <p class="value">0.978</p>
+                </div>
+                <div class="metric-card success">
+                    <p class="label">Min Risk</p>
+                    <p class="value">0.445</p>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 24px;">
+                <h2 class="section-title">💡 5. Project Novelty</h2>
+                <ul class="novelty-list">
+                    <li><span class="num">1.</span> Hybrid detection: Combines ML (RandomForest) and rule-based logic to reduce false positives.</li>
+                    <li><span class="num">2.</span> Encrypted-traffic friendly: Uses only flow-level metadata (no payload), suitable for HTTPS/VPN.</li>
+                    <li><span class="num">3.</span> Explainable alerts: Each alert has a risk score, top contributing features, and a reason text.</li>
+                    <li><span class="num">4.</span> Interactive feedback loop: Analyst marks alerts T/F; feedback drives threshold tuning.</li>
+                    <li><span class="num">5.</span> Lab-friendly prototype: Lightweight dashboard for small networks and teaching.</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Mock Data
+        const alertsData = [
+            { id: 1, timestamp: "2024-01-15 10:23:45", src_ip: "192.168.1.105", dst_ip: "10.0.0.50", protocol: "TCP", risk: 0.934, label: "DDoS", features: "flow_duration, pkt_rate" },
+            { id: 2, timestamp: "2024-01-15 10:23:46", src_ip: "192.168.1.110", dst_ip: "10.0.0.51", protocol: "UDP", risk: 0.876, label: "PortScan", features: "dst_port_entropy" },
+            { id: 3, timestamp: "2024-01-15 10:23:47", src_ip: "172.16.0.25", dst_ip: "10.0.0.52", protocol: "TCP", risk: 0.812, label: "Infiltration", features: "byte_ratio, flags" },
+            { id: 4, timestamp: "2024-01-15 10:23:48", src_ip: "192.168.1.200", dst_ip: "10.0.0.53", protocol: "ICMP", risk: 0.756, label: "Probe", features: "pkt_count, icmp_type" },
+            { id: 5, timestamp: "2024-01-15 10:23:49", src_ip: "10.10.10.15", dst_ip: "10.0.0.54", protocol: "TCP", risk: 0.923, label: "Botnet", features: "c2_pattern, timing" },
+            { id: 6, timestamp: "2024-01-15 10:23:50", src_ip: "192.168.2.88", dst_ip: "10.0.0.55", protocol: "TCP", risk: 0.667, label: "BruteForce", features: "conn_rate, auth_fail" },
+            { id: 7, timestamp: "2024-01-15 10:23:51", src_ip: "172.16.1.100", dst_ip: "10.0.0.56", protocol: "UDP", risk: 0.889, label: "DoS", features: "amplification_factor" },
+            { id: 8, timestamp: "2024-01-15 10:23:52", src_ip: "192.168.1.45", dst_ip: "10.0.0.57", protocol: "TCP", risk: 0.445, label: "Suspicious", features: "unusual_port" },
+            { id: 9, timestamp: "2024-01-15 10:23:53", src_ip: "10.20.30.40", dst_ip: "10.0.0.58", protocol: "TCP", risk: 0.978, label: "Exfiltration", features: "data_volume, timing" },
+            { id: 10, timestamp: "2024-01-15 10:23:54", src_ip: "192.168.3.22", dst_ip: "10.0.0.59", protocol: "UDP", risk: 0.534, label: "Scan", features: "port_range" },
+            { id: 11, timestamp: "2024-01-15 10:23:55", src_ip: "172.16.2.77", dst_ip: "10.0.0.60", protocol: "TCP", risk: 0.891, label: "Malware", features: "payload_sig, c2" },
+            { id: 12, timestamp: "2024-01-15 10:23:56", src_ip: "192.168.1.99", dst_ip: "10.0.0.61", protocol: "TCP", risk: 0.723, label: "Backdoor", features: "reverse_shell" },
+        ];
+
+        const feedbackData = [
+            { id: 1, alert_id: 1, timestamp: "2024-01-15 10:30:00", user_feedback: "T", analyst: "admin", notes: "Confirmed DDoS attack" },
+            { id: 2, alert_id: 2, timestamp: "2024-01-15 10:31:00", user_feedback: "T", analyst: "admin", notes: "Legitimate port scan detected" },
+            { id: 3, alert_id: 3, timestamp: "2024-01-15 10:32:00", user_feedback: "F", analyst: "analyst1", notes: "False positive - scheduled backup" },
+            { id: 4, alert_id: 6, timestamp: "2024-01-15 10:33:00", user_feedback: "F", analyst: "analyst1", notes: "Legitimate user - password reset" },
+            { id: 5, alert_id: 5, timestamp: "2024-01-15 10:34:00", user_feedback: "T", analyst: "admin", notes: "Botnet C2 confirmed" },
+            { id: 6, alert_id: 9, timestamp: "2024-01-15 10:35:00", user_feedback: "T", analyst: "analyst2", notes: "Data exfiltration attempt" },
+            { id: 7, alert_id: 11, timestamp: "2024-01-15 10:36:00", user_feedback: "T", analyst: "admin", notes: "Malware signature match" },
+            { id: 8, alert_id: 8, timestamp: "2024-01-15 10:37:00", user_feedback: "F", analyst: "analyst1", notes: "Development server - expected traffic" },
+        ];
+
+        // Functions
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            // Show selected page
+            document.getElementById('page-' + pageId).classList.add('active');
+            // Update nav
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            // Close sidebar on mobile
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.remove('open');
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        function updateThreshold(value) {
+            document.getElementById('threshold-value').textContent = (value / 100).toFixed(2);
+        }
+
+        function generateReport() {
+            const btn = document.getElementById('generate-btn');
+            btn.innerHTML = '<span class="spinner"></span> Generating report... please wait';
+            btn.disabled = true;
+            setTimeout(() => {
+                btn.innerHTML = '<span class="success-msg">✓ Report Generated Successfully</span>';
+                setTimeout(() => {
+                    btn.innerHTML = '🔄 Generate Report Now';
+                    btn.disabled = false;
+                }, 3000);
+            }, 2000);
+        }
+
+        function getRiskBadge(risk) {
+            if (risk >= 0.8) return `<span class="badge high">${risk.toFixed(3)} • HIGH</span>`;
+            if (risk >= 0.5) return `<span class="badge medium">${risk.toFixed(3)} • MEDIUM</span>`;
+            return `<span class="badge low">${risk.toFixed(3)} • LOW</span>`;
+        }
+
+        function getFeedbackBadge(feedback) {
+            if (feedback === 'T') return '<span class="badge high">True Attack</span>';
+            return '<span class="badge low">False Positive</span>';
+        }
+
+        // Populate tables on load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Alerts table
+            const alertsBody = document.getElementById('alerts-table-body');
+            alertsData.forEach(alert => {
+                alertsBody.innerHTML += `
+                    <tr>
+                        <td>${alert.id}</td>
+                        <td>${alert.timestamp}</td>
+                        <td>${alert.src_ip}</td>
+                        <td>${alert.dst_ip}</td>
+                        <td>${alert.protocol}</td>
+                        <td>${getRiskBadge(alert.risk)}</td>
+                        <td>${alert.label}</td>
+                        <td>${alert.features}</td>
+                    </tr>
+                `;
+            });
+
+            // Feedback table
+            const feedbackBody = document.getElementById('feedback-table-body');
+            feedbackData.forEach(fb => {
+                feedbackBody.innerHTML += `
+                    <tr>
+                        <td>${fb.id}</td>
+                        <td>${fb.alert_id}</td>
+                        <td>${fb.timestamp}</td>
+                        <td>${getFeedbackBadge(fb.user_feedback)}</td>
+                        <td>${fb.analyst}</td>
+                        <td>${fb.notes}</td>
+                    </tr>
+                `;
+            });
+        });
+    </script>
+</body>
+</html>
